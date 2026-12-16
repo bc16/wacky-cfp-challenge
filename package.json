@@ -1,5 +1,5 @@
 {
-  "name": "cfp-bracket-challenge",
+  "name": "wacky-cfp-challenge",
   "private": true,
   "scripts": {
     "dev": "vercel dev",

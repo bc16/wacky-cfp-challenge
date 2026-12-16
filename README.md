@@ -1,4 +1,4 @@
-# Playoff Bracket Challenge
+# Wacky CFP Challenge
 
 A no-database College Football Playoff bracket challenge built for GitHub + Vercel.
 
