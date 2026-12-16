@@ -1,38 +1,36 @@
 # Wacky CFP Challenge
 
-A no-database College Football Playoff bracket challenge built for GitHub + Vercel.
+College Football Playoff bracket challenge hosted on GitHub Pages.
 
-## How it works
+## Current hosting
 
-- Static site in `public/`
-- Vercel Functions in `api/`
-- Accounts, sessions, brackets, and results stored as small private JSON files in Vercel Blob
-- No Postgres/MySQL/Firebase database to provision or pay for
-- Email/password login with hashed passwords and HttpOnly session cookies
+- Frontend: GitHub Pages from `public/`
+- Shared accounts/picks/scores: free Supabase project (Auth + Postgres)
+- Until Supabase is connected, the site runs in preview mode and saves accounts/picks only in the visitor's browser.
+
+GitHub Pages is static hosting, so it cannot run the Vercel Functions in `api/` by itself. Those files remain in the repo for a later Vercel move.
+
+## Connect the free shared backend
+
+1. Create a free project at https://supabase.com.
+2. In Supabase, open **SQL Editor**, paste `supabase/schema.sql`, and run it.
+3. In **Authentication → Providers → Email**, disable email confirmation for the simplest signup flow (optional).
+4. In **Project Settings → API**, copy:
+   - Project URL
+   - anon/public key
+5. Put those public values in `public/config.js`.
+6. Push to `main`; GitHub Pages redeploys automatically.
+
+The anon key is designed for browser use. Row Level Security in `schema.sql` restricts each player to their own bracket and restricts result entry to Bradley's admin email.
+
+## Game rules
+
 - Full 11-game bracket
 - Picks lock Friday, December 18, 2026 at 8:00 PM ET
 - Scoring: first round 1, quarterfinals 2, semifinals 4, championship 8 (28 max)
 - Championship total-points tiebreaker
-- Leaderboard recalculates immediately when the admin enters a result
+- Leaderboard recalculates when the admin enters a result
 
-This design is intentionally sized for a friends/family/group challenge. If it grows to thousands of simultaneous players, move the JSON store to a real database.
+## Later: move to Vercel
 
-## Vercel setup
-
-1. Import this GitHub repository into Vercel.
-2. Create a **private** Vercel Blob store and connect it to the project. Vercel adds the Blob environment variables automatically.
-3. Add environment variables:
-   - `ADMIN_EMAILS=brad.cornett@fenixlogic.com`
-   - Optional: `INVITE_CODE=your-code` to make registration invite-only
-4. Deploy.
-5. Register with the admin email to unlock result entry.
-
-## Local development
-
-```sh
-npm install
-npm test
-npx vercel dev
-```
-
-Without Blob environment variables, local development stores JSON under `.data/` (gitignored).
+The repo also contains Vercel Functions (`api/`) and a private Vercel Blob JSON store (`lib/`). To move later, import the repo into Vercel, connect a private Blob store, and set `ADMIN_EMAILS=brad.cornett@fenixlogic.com`.
