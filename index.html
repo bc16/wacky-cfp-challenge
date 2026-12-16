@@ -114,6 +114,10 @@
   </main>
   <footer>Unofficial fan challenge. Not affiliated with the College Football Playoff, NCAA, ESPN, TNT Sports, or any participating school.</footer>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="bracket-data.js"></script>
+<script src="app-data.js"></script>
 <script>
 let state = null;
 let picks = {};
@@ -128,12 +132,6 @@ function showMessage(text, type='success') {
 }
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-async function api(path, options={}) {
-  const response = await fetch(path, {headers:{'content-type':'application/json'}, ...options});
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || 'Request failed.');
-  return data;
 }
 function slotTeam(slot) {
   return slot.team || picks[slot.winnerOf] || null;
@@ -213,7 +211,7 @@ function renderAdmin() {
   document.querySelectorAll('[data-result-game]').forEach(select => {
     select.addEventListener('change', async () => {
       try {
-        await api('/api/admin/result', {method:'POST', body:JSON.stringify({gameId:select.dataset.resultGame, winnerTeamId:select.value})});
+        await ChallengeData.saveResult(select.dataset.resultGame, select.value);
         await loadState(false);
         showMessage('Result saved. Scores are updated.');
       } catch (err) { showMessage(err.message, 'error'); }
@@ -231,10 +229,10 @@ function renderAuth() {
 function renderLock() {
   const lock = new Date(state.lockAt);
   $('lockTitle').textContent = state.locked ? 'Picks are locked' : 'Picks lock Dec 18 at 8:00 PM ET';
-  $('lockDetail').textContent = state.locked ? 'Results and scores update after each game.' : 'First game: Indiana at BYU. Finish all 11 picks before kickoff.';
+  $('lockDetail').textContent = (state.locked ? 'Results and scores update after each game.' : 'First game: Indiana at BYU. Finish all 11 picks before kickoff.') + (state.backendMode === 'local-demo' ? ' Preview mode: accounts and picks currently save only on this device.' : '');
 }
 async function loadState(resetPicks=true) {
-  state = await api('/api/state');
+  state = await ChallengeData.loadState();
   if (resetPicks) {
     picks = {...state.picks};
     $('tiebreaker').value = state.tiebreaker ?? '';
@@ -252,7 +250,7 @@ $('loginTab').addEventListener('click', () => setAuthMode('login'));
 $('registerForm').addEventListener('submit', async event => {
   event.preventDefault();
   try {
-    await api('/api/register', {method:'POST', body:JSON.stringify({name:$('registerName').value,email:$('registerEmail').value,password:$('registerPassword').value,inviteCode:$('inviteCode').value})});
+    await ChallengeData.register({name:$('registerName').value,email:$('registerEmail').value,password:$('registerPassword').value,inviteCode:$('inviteCode').value});
     await loadState();
     showMessage('Account created. Now make your picks and save them.');
   } catch (err) { showMessage(err.message, 'error'); }
@@ -260,13 +258,13 @@ $('registerForm').addEventListener('submit', async event => {
 $('loginForm').addEventListener('submit', async event => {
   event.preventDefault();
   try {
-    await api('/api/login', {method:'POST', body:JSON.stringify({email:$('loginEmail').value,password:$('loginPassword').value})});
+    await ChallengeData.login({email:$('loginEmail').value,password:$('loginPassword').value});
     await loadState();
     showMessage('Welcome back.');
   } catch (err) { showMessage(err.message, 'error'); }
 });
 $('logout').addEventListener('click', async () => {
-  await api('/api/logout', {method:'POST', body:'{}'});
+  await ChallengeData.logout();
   picks = {}; $('tiebreaker').value = '';
   await loadState();
 });
@@ -274,7 +272,7 @@ $('savePicks').addEventListener('click', async () => {
   if (!state.user) { showMessage('Create an account or log in first, then save your picks.', 'error'); return; }
   if (Object.keys(picks).length < 11) { showMessage('Pick all 11 games before saving.', 'error'); return; }
   try {
-    await api('/api/picks', {method:'PUT', body:JSON.stringify({picks, tiebreaker:$('tiebreaker').value})});
+    await ChallengeData.savePicks(picks, $('tiebreaker').value);
     await loadState();
     showMessage('Your bracket is saved. Good luck!');
   } catch (err) { showMessage(err.message, 'error'); }
