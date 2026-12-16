@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoff Bracket Challenge</title>
+<meta name="description" content="Pick the College Football Playoff bracket, track results, and climb the leaderboard.">
+<style>
+  :root{--bg:#07111f;--panel:#0e1d31;--panel2:#12263f;--line:#24425f;--text:#f5f8fc;--muted:#a9bdd1;--gold:#f2b705;--green:#18b26b;--red:#ef5350;--blue:#2f80ed}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at top left,#17365c 0,#07111f 42rem);color:var(--text)}
+  a{color:#8fc1ff} button,input,select{font:inherit} button{cursor:pointer}
+  .wrap{width:min(1440px,100%);margin:0 auto;padding:24px}
+  header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin:10px 0 24px}
+  .eyebrow{color:var(--gold);font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
+  h1{font-size:clamp(2.2rem,6vw,4.8rem);line-height:.95;margin:.25rem 0 .7rem;max-width:850px}
+  h2{margin:0 0 14px} h3{margin:0} .lede{color:var(--muted);font-size:1.08rem;max-width:760px;line-height:1.55}
+  .status{background:rgba(14,29,49,.88);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:260px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+  .status strong{display:block;font-size:1.1rem;margin-bottom:5px}.status span{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+  .card{background:rgba(14,29,49,.92);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:var(--muted);background:rgba(255,255,255,.03)}
+  .bracket{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:16px;overflow-x:auto;padding-bottom:8px}
+  .round{min-width:230px}.round h3{color:var(--gold);text-transform:uppercase;letter-spacing:.1em;font-size:.82rem;margin:4px 0 12px}
+  .game{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:14px}
+  .game-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}.game-title{font-weight:800}.points{color:var(--gold);font-weight:800;white-space:nowrap}
+  .detail{color:var(--muted);font-size:.86rem;line-height:1.4;margin-bottom:11px}
+  .team{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;background:#0a192b;color:var(--text);border:1px solid #2b4a68;border-radius:12px;padding:11px 12px;margin-top:8px;transition:.15s}
+  .team:hover:not(:disabled){border-color:var(--gold);transform:translateY(-1px)} .team.selected{background:#173d2b;border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+  .team.winner{outline:2px solid var(--gold)} .team:disabled{opacity:.62;cursor:not-allowed}.seed{color:var(--gold);font-weight:900;margin-right:7px}.record{color:var(--muted);font-size:.82rem;white-space:nowrap}
+  .empty{color:var(--muted);font-style:italic}.result{margin-top:10px;color:#ffd54f;font-size:.9rem;font-weight:700}
+  label{display:block;font-weight:700;margin:13px 0 6px} input,select{width:100%;background:#081627;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  .primary,.secondary,.danger{border:0;border-radius:12px;padding:12px 16px;font-weight:850}.primary{background:var(--gold);color:#171200}.secondary{background:#1d3a58;color:white}.danger{background:#4a1f28;color:#ffd7d7}
+  .primary:disabled,.secondary:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.tab{background:#0a192b;color:var(--muted);border:1px solid var(--line);border-radius:11px;padding:10px;font-weight:800}.tab.active{background:var(--gold);color:#171200}
+  .message{display:none;border-radius:12px;padding:11px 13px;margin:14px 0;line-height:1.45}.message.show{display:block}.message.error{background:#451d25;color:#ffd7d7}.message.success{background:#123c29;color:#c9f5dc}
+  table{width:100%;border-collapse:collapse}th,td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}td.score{font-weight:900;color:var(--gold);font-size:1.1rem}
+  .small{color:var(--muted);font-size:.9rem;line-height:1.5}.hidden{display:none!important}.admin-row{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+  footer{color:var(--muted);padding:28px 0 10px;line-height:1.5}
+  @media(max-width:1050px){.grid{grid-template-columns:1fr}.status{min-width:0}header{flex-direction:column}}
+  @media(max-width:640px){.wrap{padding:16px}.bracket{grid-template-columns:repeat(4,82vw)}.round{min-width:82vw}.card{padding:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">2026–27 College Football Playoff</div>
+      <h1>Playoff Bracket Challenge</h1>
+      <p class="lede">Pick every winner through the national championship. Scores update as results are entered after each round: 1 point in the first round, 2 in the quarterfinals, 4 in the semifinals, and 8 for the champion.</p>
+    </div>
+    <div class="status"><strong id="lockTitle">Loading…</strong><span id="lockDetail"></span></div>
+  </header>
+
+  <div id="message" class="message" role="status"></div>
+
+  <main class="grid">
+    <section class="card">
+      <div class="toolbar">
+        <h2>Your bracket</h2>
+        <span class="pill" id="pickCount">0 of 11 picks</span>
+      </div>
+      <div id="bracket" class="bracket"></div>
+      <div id="saveArea">
+        <label for="tiebreaker">Championship tiebreaker: total points scored by both teams</label>
+        <input id="tiebreaker" type="number" min="0" max="200" step="1" placeholder="Example: 52">
+        <div class="actions">
+          <button class="primary" id="savePicks">Save my picks</button>
+          <button class="secondary" id="clearPicks">Clear bracket</button>
+        </div>
+        <p class="small">You can change picks until the first kickoff: Friday, December 18 at 8:00 PM ET.</p>
+      </div>
+    </section>
+
+    <aside>
+      <section class="card" id="authCard">
+        <h2 id="authTitle">Join the challenge</h2>
+        <div id="authForms">
+          <div class="tabs">
+            <button class="tab active" id="registerTab" type="button">Create account</button>
+            <button class="tab" id="loginTab" type="button">Log in</button>
+          </div>
+          <form id="registerForm">
+            <label for="registerName">Name</label><input id="registerName" autocomplete="name" required>
+            <label for="registerEmail">Email</label><input id="registerEmail" type="email" autocomplete="email" required>
+            <label for="registerPassword">Password</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="8" required>
+            <div id="inviteWrap" class="hidden"><label for="inviteCode">Invite code</label><input id="inviteCode" autocomplete="off"></div>
+            <div class="actions"><button class="primary" type="submit">Create account</button></div>
+          </form>
+          <form id="loginForm" class="hidden">
+            <label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" required>
+            <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+            <div class="actions"><button class="primary" type="submit">Log in</button></div>
+          </form>
+        </div>
+        <div id="accountBox" class="hidden">
+          <p class="small" id="accountText"></p>
+          <div class="actions"><button class="secondary" id="logout">Log out</button></div>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:20px">
+        <h2>Leaderboard</h2>
+        <div id="leaderboard"></div>
+        <p class="small">Maximum score: 28 points. The championship total-points guess is the tiebreaker.</p>
+      </section>
+
+      <section class="card hidden" id="adminCard" style="margin-top:20px">
+        <h2>Admin: enter results</h2>
+        <p class="small">Choose the actual winner after each game. Scores and the leaderboard recalculate immediately.</p>
+        <div id="adminResults"></div>
+      </section>
+    </aside>
+  </main>
+  <footer>Unofficial fan challenge. Not affiliated with the College Football Playoff, NCAA, ESPN, TNT Sports, or any participating school.</footer>
+</div>
+<script>
+let state = null;
+let picks = {};
+const $ = id => document.getElementById(id);
+const rounds = ['First Round','Quarterfinals','Semifinals','Championship'];
+
+function showMessage(text, type='success') {
+  const el = $('message');
+  el.textContent = text;
+  el.className = 'message show ' + type;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function api(path, options={}) {
+  const response = await fetch(path, {headers:{'content-type':'application/json'}, ...options});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Request failed.');
+  return data;
+}
+function slotTeam(slot) {
+  return slot.team || picks[slot.winnerOf] || null;
+}
+function possibleActualTeams(game) {
+  const out = [];
+  for (const slot of game.slots) {
+    if (slot.team) out.push(slot.team);
+    else if (state.results[slot.winnerOf]) out.push(state.results[slot.winnerOf]);
+    else {
+      const prior = state.games.find(g => g.id === slot.winnerOf);
+      out.push(...possibleActualTeams(prior));
+    }
+  }
+  return [...new Set(out)];
+}
+function prunePicks() {
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const game of state.games) {
+      const pick = picks[game.id];
+      if (!pick) continue;
+      const allowed = game.slots.map(slotTeam).filter(Boolean);
+      if (!allowed.includes(pick)) { delete picks[game.id]; changed = true; }
+    }
+  }
+}
+function renderBracket() {
+  prunePicks();
+  $('bracket').innerHTML = rounds.map(round => {
+    const games = state.games.filter(g => g.round === round).map(game => {
+      const buttons = game.slots.map(slot => {
+        const teamId = slotTeam(slot);
+        if (!teamId) return '<button class="team" disabled><span class="empty">Pick earlier winner</span></button>';
+        const team = state.teams[teamId];
+        const selected = picks[game.id] === teamId;
+        const winner = state.results[game.id] === teamId;
+        return '<button class="team '+(selected?'selected':'')+' '+(winner?'winner':'')+'" data-game="'+game.id+'" data-team="'+teamId+'" '+(state.locked?'disabled':'')+'><span><span class="seed">#'+team.seed+'</span>'+escapeHtml(team.name)+'</span><span class="record">'+escapeHtml(team.record)+'</span></button>';
+      }).join('');
+      const result = state.results[game.id] ? '<div class="result">Winner: '+escapeHtml(state.teams[state.results[game.id]].name)+'</div>' : '';
+      return '<article class="game"><div class="game-head"><span class="game-title">'+escapeHtml(game.label)+'</span><span class="points">'+game.points+' pt'+(game.points>1?'s':'')+'</span></div><div class="detail">'+escapeHtml(game.detail)+'</div>'+buttons+result+'</article>';
+    }).join('');
+    return '<div class="round"><h3>'+round+'</h3>'+games+'</div>';
+  }).join('');
+  document.querySelectorAll('.team[data-game]').forEach(button => {
+    button.addEventListener('click', () => {
+      picks[button.dataset.game] = button.dataset.team;
+      renderBracket();
+    });
+  });
+  $('pickCount').textContent = Object.keys(picks).length + ' of 11 picks';
+  $('savePicks').disabled = state.locked;
+  $('clearPicks').disabled = state.locked;
+  $('tiebreaker').disabled = state.locked;
+}
+function renderLeaderboard() {
+  if (!state.leaderboard.length) {
+    $('leaderboard').innerHTML = '<p class="small">No players yet. Be the first.</p>';
+    return;
+  }
+  $('leaderboard').innerHTML = '<table><thead><tr><th>#</th><th>Player</th><th>Champion</th><th>Score</th></tr></thead><tbody>' +
+    state.leaderboard.map((row,i) => '<tr><td>'+(i+1)+'</td><td><strong>'+escapeHtml(row.name)+'</strong><br><span class="small">'+row.correct+' correct · '+row.picksMade+'/11 picks</span></td><td>'+escapeHtml(row.champion || '—')+'</td><td class="score">'+row.score+'</td></tr>').join('') +
+    '</tbody></table>';
+}
+function renderAdmin() {
+  const show = Boolean(state.user?.isAdmin);
+  $('adminCard').classList.toggle('hidden', !show);
+  if (!show) return;
+  $('adminResults').innerHTML = state.games.map(game => {
+    const options = possibleActualTeams(game).map(teamId => {
+      const team = state.teams[teamId];
+      return '<option value="'+teamId+'" '+(state.results[game.id]===teamId?'selected':'')+'>#'+team.seed+' '+escapeHtml(team.name)+'</option>';
+    }).join('');
+    return '<div class="admin-row"><label>'+escapeHtml(game.round+' — '+game.label)+'</label><select data-result-game="'+game.id+'"><option value="">No result yet</option>'+options+'</select></div>';
+  }).join('');
+  document.querySelectorAll('[data-result-game]').forEach(select => {
+    select.addEventListener('change', async () => {
+      try {
+        await api('/api/admin/result', {method:'POST', body:JSON.stringify({gameId:select.dataset.resultGame, winnerTeamId:select.value})});
+        await loadState(false);
+        showMessage('Result saved. Scores are updated.');
+      } catch (err) { showMessage(err.message, 'error'); }
+    });
+  });
+}
+function renderAuth() {
+  const loggedIn = Boolean(state.user);
+  $('authForms').classList.toggle('hidden', loggedIn);
+  $('accountBox').classList.toggle('hidden', !loggedIn);
+  $('authTitle').textContent = loggedIn ? 'Your account' : 'Join the challenge';
+  if (loggedIn) $('accountText').textContent = 'Logged in as ' + state.user.name + ' (' + state.user.email + ').';
+  $('inviteWrap').classList.toggle('hidden', !state.inviteRequired);
+}
+function renderLock() {
+  const lock = new Date(state.lockAt);
+  $('lockTitle').textContent = state.locked ? 'Picks are locked' : 'Picks lock Dec 18 at 8:00 PM ET';
+  $('lockDetail').textContent = state.locked ? 'Results and scores update after each game.' : 'First game: Indiana at BYU. Finish all 11 picks before kickoff.';
+}
+async function loadState(resetPicks=true) {
+  state = await api('/api/state');
+  if (resetPicks) {
+    picks = {...state.picks};
+    $('tiebreaker').value = state.tiebreaker ?? '';
+  }
+  renderLock(); renderAuth(); renderBracket(); renderLeaderboard(); renderAdmin();
+}
+function setAuthMode(mode) {
+  $('registerForm').classList.toggle('hidden', mode !== 'register');
+  $('loginForm').classList.toggle('hidden', mode !== 'login');
+  $('registerTab').classList.toggle('active', mode === 'register');
+  $('loginTab').classList.toggle('active', mode === 'login');
+}
+$('registerTab').addEventListener('click', () => setAuthMode('register'));
+$('loginTab').addEventListener('click', () => setAuthMode('login'));
+$('registerForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    await api('/api/register', {method:'POST', body:JSON.stringify({name:$('registerName').value,email:$('registerEmail').value,password:$('registerPassword').value,inviteCode:$('inviteCode').value})});
+    await loadState();
+    showMessage('Account created. Now make your picks and save them.');
+  } catch (err) { showMessage(err.message, 'error'); }
+});
+$('loginForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    await api('/api/login', {method:'POST', body:JSON.stringify({email:$('loginEmail').value,password:$('loginPassword').value})});
+    await loadState();
+    showMessage('Welcome back.');
+  } catch (err) { showMessage(err.message, 'error'); }
+});
+$('logout').addEventListener('click', async () => {
+  await api('/api/logout', {method:'POST', body:'{}'});
+  picks = {}; $('tiebreaker').value = '';
+  await loadState();
+});
+$('savePicks').addEventListener('click', async () => {
+  if (!state.user) { showMessage('Create an account or log in first, then save your picks.', 'error'); return; }
+  if (Object.keys(picks).length < 11) { showMessage('Pick all 11 games before saving.', 'error'); return; }
+  try {
+    await api('/api/picks', {method:'PUT', body:JSON.stringify({picks, tiebreaker:$('tiebreaker').value})});
+    await loadState();
+    showMessage('Your bracket is saved. Good luck!');
+  } catch (err) { showMessage(err.message, 'error'); }
+});
+$('clearPicks').addEventListener('click', () => { picks = {}; $('tiebreaker').value=''; renderBracket(); });
+loadState().catch(err => showMessage(err.message, 'error'));
+</script>
+</body>
+</html>

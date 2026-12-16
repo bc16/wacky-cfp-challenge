@@ -1,0 +1,12 @@
+{
+  "name": "cfp-bracket-challenge",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "test": "node --test"
+  },
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}
